@@ -36,3 +36,7 @@ repositories:
     type: git
     url: https://github.com/tier4/drs-api.git
     version: 89e49cbab4ba19f3c698057e1b35da04cccf8f27  # develop
+  dependencies/vehicle_can_decoder:
+    type: git
+    url: https://github.com/tier4/vehicle_can_decoder.git
+    version: dac3c1d76f0acca1c9426fc8bffb26a833336075  # main
