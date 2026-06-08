@@ -3,6 +3,7 @@
   <arg name="live_sensor" default="true"/>
   <arg name="publish_pointcloud" default="false"/>
   <arg name="has_vehicle_can" default="false"/>
+  <arg name="vehicle_can_config" default="pacmod_v3"/>
   <arg name="publish_tf" default="true"/>
   <arg name="param_root_dir" default="$(find-pkg-share individual_params)/config/$(var vehicle_id)"/>
 
