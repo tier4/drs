@@ -13,7 +13,7 @@
     <group>
       <push-ros-namespace namespace="camera"/>
 
-      <group if="$(eval &quot;'all' == '$(var launch_cameras)' or '0' in '$(var launch_cameras)'.split(',')&quot;)">
+      <group if="$(eval &quot;'all' == '$(var launch_cameras)' or '0' in '$(var launch_cameras)'.replace(' ','').split(',')&quot;)">
         <include file="$(find-pkg-share drs_launch)/launch/component/camera.launch.py">
           <arg name="camera_id" value="0"/>
           <arg name="param_root_dir" value="$(var param_root_dir)"/>
@@ -23,7 +23,7 @@
         </include>
       </group>
 
-      <group if="$(eval &quot;'all' == '$(var launch_cameras)' or '1' in '$(var launch_cameras)'.split(',')&quot;)">
+      <group if="$(eval &quot;'all' == '$(var launch_cameras)' or '1' in '$(var launch_cameras)'.replace(' ','').split(',')&quot;)">
         <include file="$(find-pkg-share drs_launch)/launch/component/camera.launch.py">
           <arg name="camera_id" value="1"/>
           <arg name="param_root_dir" value="$(var param_root_dir)"/>
@@ -33,7 +33,7 @@
         </include>
       </group>
 
-      <group if="$(eval &quot;'all' == '$(var launch_cameras)' or '2' in '$(var launch_cameras)'.split(',')&quot;)">
+      <group if="$(eval &quot;'all' == '$(var launch_cameras)' or '2' in '$(var launch_cameras)'.replace(' ','').split(',')&quot;)">
         <include file="$(find-pkg-share drs_launch)/launch/component/camera.launch.py">
           <arg name="camera_id" value="2"/>
           <arg name="param_root_dir" value="$(var param_root_dir)"/>
@@ -43,7 +43,7 @@
         </include>
       </group>
 
-      <group if="$(eval &quot;'all' == '$(var launch_cameras)' or '3' in '$(var launch_cameras)'.split(',')&quot;)">
+      <group if="$(eval &quot;'all' == '$(var launch_cameras)' or '3' in '$(var launch_cameras)'.replace(' ','').split(',')&quot;)">
         <include file="$(find-pkg-share drs_launch)/launch/component/camera.launch.py">
           <arg name="camera_id" value="3"/>
           <arg name="param_root_dir" value="$(var param_root_dir)"/>
@@ -56,7 +56,7 @@
 
     <group>
       <push-ros-namespace namespace="lidar"/>
-      <group if="$(eval &quot;'all' == '$(var launch_lidars)' or 'front' in '$(var launch_lidars)'.split(',')&quot;)">
+      <group if="$(eval &quot;'all' == '$(var launch_lidars)' or 'front' in '$(var launch_lidars)'.replace(' ','').split(',')&quot;)">
         <push-ros-namespace namespace="front"/>
         <include file="$(find-pkg-share drs_launch)/launch/component/lidar.launch.xml">
           <arg name="lidar_position" value="front"/>
@@ -72,7 +72,7 @@
         </include>
       </group>
 
-      <group if="$(eval &quot;'all' == '$(var launch_lidars)' or 'right' in '$(var launch_lidars)'.split(',')&quot;)">
+      <group if="$(eval &quot;'all' == '$(var launch_lidars)' or 'right' in '$(var launch_lidars)'.replace(' ','').split(',')&quot;)">
         <push-ros-namespace namespace="right"/>
         <include file="$(find-pkg-share drs_launch)/launch/component/lidar.launch.xml">
           <arg name="lidar_position" value="right"/>
