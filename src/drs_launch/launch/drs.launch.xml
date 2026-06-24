@@ -12,6 +12,10 @@
        description="Root directory for sensor parameters"/>
   <arg name="has_vehicle_can" default="$(env HAS_VEHICLE_CAN)"
        description="Should be true when vehicle CAN is available"/>
+  <arg name="launch_cameras" default="all"
+       description="Comma-separated camera IDs to launch, or 'all' (e.g. '0,1,2,3' or '0')"/>
+  <arg name="launch_lidars" default="all"
+       description="Comma-separated LiDAR positions to launch, or 'all' (e.g. 'front,right' or 'front')"/>
 
   <include file="$(find-pkg-share drs_launch)/launch/drs_ecu$(var drs_ecu_id).launch.xml">
     <arg name="vehicle_id" value="$(var vehicle_id)"/>
@@ -20,6 +24,8 @@
     <arg name="publish_tf" value="$(var publish_tf)"/>
     <arg name="param_root_dir" value="$(var param_root_dir)"/>
     <arg name="has_vehicle_can" value="$(var has_vehicle_can)"/>
+    <arg name="launch_cameras" value="$(var launch_cameras)"/>
+    <arg name="launch_lidars" value="$(var launch_lidars)"/>
   </include>
 
 </launch>
