@@ -10,7 +10,7 @@
        description="Should be false when LiDAR-camera extrinsic calibration"/>
   <arg name="param_root_dir" default="$(find-pkg-share individual_params)/config/$(var vehicle_id)"
        description="Root directory for sensor parameters"/>
-  <arg name="has_vehicle_can" default="$(env HAS_VEHICLE_CAN)"
+  <arg name="has_vehicle_can" default="$(env HAS_VEHICLE_CAN false)"
        description="Should be true when vehicle CAN is available"/>
   <arg name="has_fisheye" default="$(env HAS_FISHEYE False)"
        description="Should be True when a fisheye camera is present"/>
