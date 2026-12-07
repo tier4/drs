@@ -35,3 +35,29 @@ topics:
   - name: /sensing/lidar/left/seyond_packets
     min_rate: 9.0
     max_rate: 15.0
+{% if has_fisheye %}
+  - name: /sensing/camera/camera8/image_raw/compressed
+    min_rate: 18.0
+    max_rate: 21.0
+  - name: /sensing/camera/camera9/image_raw/compressed
+    min_rate: 18.0
+    max_rate: 21.0
+  - name: /sensing/camera/camera10/image_raw/compressed
+    min_rate: 18.0
+    max_rate: 21.0
+  - name: /sensing/camera/camera11/image_raw/compressed
+    min_rate: 18.0
+    max_rate: 21.0
+  - name: /sensing/camera/camera8/camera_info
+    min_rate: 18.0
+    max_rate: 21.0
+  - name: /sensing/camera/camera9/camera_info
+    min_rate: 18.0
+    max_rate: 21.0
+  - name: /sensing/camera/camera10/camera_info
+    min_rate: 18.0
+    max_rate: 21.0
+  - name: /sensing/camera/camera11/camera_info
+    min_rate: 18.0
+    max_rate: 21.0
+{% endif %}
