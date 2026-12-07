@@ -45,7 +45,7 @@
       </include>
 
       <group if="$(var has_fisheye)">
-        <include file="$(find-pkg-share drs_launch)/launch/component/rtp_image_processor.launch.xml">
+        <include file="$(find-pkg-share drs_launch)/launch/component/multi_fisheye_camera.launch.xml">
           <arg name="param_root_dir" value="$(var param_root_dir)"/>
         </include>
       </group>
