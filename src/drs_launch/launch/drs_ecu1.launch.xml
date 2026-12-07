@@ -5,7 +5,7 @@
   <arg name="has_vehicle_can" default="false"/>
   <arg name="publish_tf" default="true"/>
   <arg name="param_root_dir" default="$(find-pkg-share individual_params)/config/$(var vehicle_id)"/>
-  <arg name="has_fisheye" default="False"/>
+  <arg name="has_fisheye" default="false"/>
 
   <group>
     <push-ros-namespace namespace="sensing"/>
@@ -16,7 +16,7 @@
         <arg name="camera_id" value="4"/>
         <arg name="param_root_dir" value="$(var param_root_dir)"/>
         <arg name="live_sensor" value="$(var live_sensor)"/>
-        <arg name="set_readout_delay" value="True"/> <!-- For JPT#10 using C2 -->
+        <arg name="set_readout_delay" value="false"/>
         <arg name="startup_delay" value="0.0"/>
       </include>
 
@@ -24,7 +24,7 @@
         <arg name="camera_id" value="5"/>
         <arg name="param_root_dir" value="$(var param_root_dir)"/>
         <arg name="live_sensor" value="$(var live_sensor)"/>
-        <arg name="set_readout_delay" value="True"/> <!-- For JPT#10 using C2 -->
+        <arg name="set_readout_delay" value="false"/>
         <arg name="startup_delay" value="0.1"/>
       </include>
 
