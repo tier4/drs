@@ -3,3 +3,4 @@
     video_device: /dev/video3
     output_encoding: rgb8
     image_size: [3840, 2160]
+    timestamp_offset: 8885000
