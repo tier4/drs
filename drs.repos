@@ -14,7 +14,7 @@ repositories:
   dependencies/seyond_ros_driver:
     type: git
     url: https://github.com/tier4/seyond_ros_driver.git
-    version: 516db2d344105935b56c979b0c1b138e28b08434  # tier4/develop
+    version: b07dae538473506b78cd2459865c1e908cdaaab3  # feat/data_recording_system
     recursive: true
   dependencies/seyond_ros_driver/src/seyond_lidar_ros/src/seyond_sdk:
     type: git
