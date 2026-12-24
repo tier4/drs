@@ -105,7 +105,6 @@ MODULE_ID=eeffgghh ./drs-setup.sh
 | `drs_ros2_bridge_service` | ROS 2 bridge service (opt-in)          |
 | `drs_dashboard_service`   | Dashboard service (opt-in)             |
 | `tier4_hdr_camera_driver` | TIER IV HDR camera driver              |
-| `c2_readout_delay_setter` | C2 readout delay utility               |
 | `sensor_trigger`          | Sensor trigger configuration           |
 | `external_storage`        | External SSD, NAS mount, data transfer |
 | `extra_apps`              | Additional utilities                   |
@@ -181,7 +180,7 @@ These files contain network interface configs, PTP settings, NAS addresses, and 
 15. `drs` — DRS build/install
 16. `drs_recorder_service` / `drs_sensor_service` / `drs_api_service` — core services
 17. `drs_ros2_bridge_service` / `drs_dashboard_service` — optional services
-18. `tier4_hdr_camera_driver` / `c2_readout_delay_setter` / `sensor_trigger` — hardware drivers
+18. `tier4_hdr_camera_driver` / `sensor_trigger` — hardware drivers
 19. `external_ssd_mount` / `nas_mount` / `drs_transfer` — storage and data transfer
 20. `extra_apps` — additional utilities
 
