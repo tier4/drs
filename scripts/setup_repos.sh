@@ -41,24 +41,36 @@ while [ $# -gt 0 ]; do
         shift
         ;;
     *)
-        echo "Usage: $0 --token|-t <GITHUB_TOKEN> [--recursive|-r]" >&2
+        echo "Usage: $0 [--token|-t <GITHUB_TOKEN>] [--recursive|-r]" >&2
         exit 1
         ;;
     esac
 done
-
-if [ -z "${GITHUB_TOKEN}" ]; then
-    echo "Error: --token|-t <GITHUB_TOKEN> is required." >&2
-    echo "Usage: $0 --token|-t <GITHUB_TOKEN>" >&2
-    exit 1
-fi
 
 VCS_ARGS=(--force)
 if [ "${RECURSIVE}" = true ]; then
     VCS_ARGS+=(--recursive)
 fi
 
-GIT_CONFIG_COUNT=1 \
-    GIT_CONFIG_KEY_0="url.https://x-access-token:${GITHUB_TOKEN}@github.com/.insteadOf" \
-    GIT_CONFIG_VALUE_0="https://github.com/" \
+if [ -n "${GITHUB_TOKEN}" ]; then
+    export GIT_CONFIG_COUNT=1
+    export GIT_CONFIG_KEY_0="url.https://x-access-token:${GITHUB_TOKEN}@github.com/.insteadOf"
+    export GIT_CONFIG_VALUE_0="https://github.com/"
     vcs import "${VCS_ARGS[@]}" "${REPO_ROOT}/src" <"${REPOS_FILE}"
+    exit
+fi
+
+# Private repositories cannot be cloned without a token.
+PRIVATE_REPOS=(dependencies/c2_readout_delay_setter)
+echo "No token is given. Skipping private repositories: ${PRIVATE_REPOS[*]}" >&2
+python3 - "${REPOS_FILE}" "${PRIVATE_REPOS[@]}" <<'EOF' | vcs import "${VCS_ARGS[@]}" "${REPO_ROOT}/src"
+import sys
+
+import yaml
+
+with open(sys.argv[1]) as f:
+    repos = yaml.safe_load(f)
+for name in sys.argv[2:]:
+    repos["repositories"].pop(name, None)
+yaml.safe_dump(repos, sys.stdout)
+EOF

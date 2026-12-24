@@ -3,15 +3,29 @@ name: spell-check-differential
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   spell-check-differential:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Run spell-check
-        uses: autowarefoundation/autoware-github-actions/spell-check@v1
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          cspell-json-url: https://raw.githubusercontent.com/tier4/autoware-spell-check-dict/main/.cspell.json
-          local-cspell-json: .cspell.json
+          persist-credentials: false
+
+      # autoware-github-actions/spell-check is not used because it calls cspell-action by tag.
+      - name: Prepare dictionaries
+        run: |
+          npm install https://github.com/autowarefoundation/autoware-spell-check-dict
+          curl -fsSL -o remote.cspell.json \
+            https://raw.githubusercontent.com/tier4/autoware-spell-check-dict/main/.cspell.json
+          cp .cspell.json local.cspell.json
+          echo '{ "import": ["./remote.cspell.json", "./local.cspell.json"] }' > .cspell.json
+
+      - name: Run spell check
+        uses: streetsidesoftware/cspell-action@6f3c77c1406bc930f944ba97e9801a22e42caf58 # v9.1.0
+        with:
+          config: .cspell.json
+          incremental_files_only: true
