@@ -16,7 +16,9 @@ network:
       dhcp4: false
       dhcp6: false
       mtu: 9000
-      optional: false
+      # The board is powered on after the ECU. If this port is required, the boot waits for it
+      # until systemd-networkd-wait-online times out (2 minutes), and so does drs-sensor.
+      optional: true
 {% else %}
     # Blank
     mgbe0:
