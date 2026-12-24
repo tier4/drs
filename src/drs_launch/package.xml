@@ -17,7 +17,8 @@
   <exec_depend>sensor_trigger</exec_depend>
   <exec_depend>v4l2_camera</exec_depend>
   <exec_depend>accelerated_image_processor</exec_depend>
-  <exec_depend>c2_readout_delay_setter</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
   <exec_depend>multi_transform_publisher</exec_depend>
   <exec_depend>pointcloud_concatenate</exec_depend>
   <exec_depend>gst_rtp_image_receiver</exec_depend>
