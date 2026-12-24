@@ -64,5 +64,10 @@ topics:
     min_rate: 30.0
     max_rate: 55.0
 {% if has_vehicle_can %}
+  # For the vehicle CAN topic, only a low rate is a problem (about 870 Hz on the vehicle).
+  # The rate is checked only when both limits are set, and it is calculated from the last
+  # 10 messages, so CAN bursts make it very high for a moment: max_rate is practically unlimited.
   - name: /vehicle/from_can_bus
+    min_rate: 300.0
+    max_rate: 1000000.0
 {% endif %}
