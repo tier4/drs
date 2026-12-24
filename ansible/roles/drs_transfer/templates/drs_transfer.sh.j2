@@ -23,6 +23,18 @@ error_exit() {
     exit 1
 }
 
+# rsync returns when the data is in the page cache. If the destination is disconnected before
+# the data reaches the device, the data is lost. Check this before deleting the source file.
+written_to_destination() {
+    local source_file="$1" destination_file="$2"
+
+    # Flush the file and its directory entry. This fails if the device reports a write error.
+    sync "$destination_file" "$(dirname "$destination_file")" || return 1
+
+    [ "$(stat -c %d "$destination_file")" = "$target_device" ] &&
+        [ "$(stat -c %s "$destination_file")" = "$(stat -c %s "$source_file")" ]
+}
+
 # Pre-create lock file with restrictive permissions so umask does not make it world-writable
 install -m 0600 /dev/null "$LOCK_FILE" || error_exit "Cannot create lock file: $LOCK_FILE"
 
@@ -88,6 +100,10 @@ install -m 0600 /dev/null "$LOCK_FILE" || error_exit "Cannot create lock file: $
         error_exit "No suitable destination found with enough free space."
     fi
 
+    # If the destination is disconnected, its mountpoint turns into a directory on another
+    # filesystem. Remember the device to detect that during the transfer.
+    target_device=$(stat -c %d "$TARGET_BASE_DIR") || error_exit "Cannot stat destination: $TARGET_BASE_DIR"
+
     DEST_DIR="${TARGET_BASE_DIR}/${HOSTNAME}"
 
     # Create destination directory with broad permissions for multi-user data access.
@@ -122,6 +138,12 @@ install -m 0600 /dev/null "$LOCK_FILE" || error_exit "Cannot create lock file: $
         dest_file="$DEST_DIR/$relative_path"
         dest_dir=$(dirname "$dest_file")
 
+        if [ "$(stat -c %d "$TARGET_BASE_DIR" 2>/dev/null)" != "$target_device" ]; then
+            echo "ERROR: Destination was disconnected: $TARGET_BASE_DIR. Stopping transfer."
+            transfer_failed=1
+            break
+        fi
+
         # Create destination directory with broad permissions for multi-user data access.
         # chmod after mkdir because -m only applies to the leaf when using -p.
         mkdir -p "$dest_dir" && chmod 777 "$dest_dir"
@@ -142,9 +164,10 @@ install -m 0600 /dev/null "$LOCK_FILE" || error_exit "Cannot create lock file: $
             --checksum \
             --no-progress \
             "$mcap_file" \
-            "$dest_file"; then
+            "$dest_file" &&
+            written_to_destination "$mcap_file" "$dest_file"; then
 
-            # Transfer successful, delete source file
+            # The data is on the destination device, delete source file
             rm -f "$mcap_file"
             echo "Transfer completed and deleted: $relative_path"
 
