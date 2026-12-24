@@ -1,2 +1,13 @@
 # yamllint disable-line rule:quoted-strings
 make_overlay_dts_anvil_option: "-4 C3 -4 C2"
+
+# tier4-camera-gmsl (tier4/tier4_automotive_hdr_camera release). The device tree overlay is
+# generated with the same version: the MIPI clock and the reset polarity must match the driver.
+tier4_camera_driver_version: 3.2.0
+tier4_camera_driver_sha256: 6995e6b1785e9f9506de282ff10832aa0aad0e26a40def6ae01569fa49a34617
+# Patch the imx728 driver of the package (files/tier4-imx728-pair-by-dser.patch) and rebuild it.
+# Set to false, and remove the patch, once the release above includes the fix. Review the patch
+# whenever the version changes: the role fails if it does not apply, but small changes around the
+# patched lines are tolerated.
+tier4_camera_driver_patch_imx728: true
+drs_user: "{{ ansible_user | default(ansible_env.USER) }}"

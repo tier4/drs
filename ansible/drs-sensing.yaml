@@ -156,9 +156,6 @@
     - role: tier4_hdr_camera_driver
       tags: [anvil, driver, tier4_hdr_camera_driver]
 
-    - role: c2_readout_delay_setter
-      tags: [anvil, driver, c2_readout_delay_setter]
-
     - role: sensor_trigger
       tags: [anvil, driver, sensor_trigger]
 

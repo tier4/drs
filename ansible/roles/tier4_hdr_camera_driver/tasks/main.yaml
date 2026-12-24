@@ -1,22 +1,78 @@
 - name: Install T4 camera driver
   block:
+    - name: Install v4l-utils
+      ansible.builtin.apt:
+        name: v4l-utils
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      become: true
+
+    - name: Add user to i2c group
+      ansible.builtin.user:
+        name: "{{ drs_user }}"
+        groups: i2c
+        append: true
+      become: true
+
     - name: Download T4 camera driver package
       ansible.builtin.get_url:
-        url: https://github.com/tier4/tier4_automotive_hdr_camera/releases/download/v2.0.0/tier4-camera-gmsl_2.0.0_arm64.deb
-        dest: /tmp/tier4-camera-gmsl_2.0.0_arm64.deb
+        url: https://github.com/tier4/tier4_automotive_hdr_camera/releases/download/v{{ tier4_camera_driver_version }}/tier4-camera-gmsl_{{ tier4_camera_driver_version }}_arm64.deb
+        dest: /tmp/tier4-camera-gmsl_{{ tier4_camera_driver_version }}_arm64.deb
+        checksum: sha256:{{ tier4_camera_driver_sha256 }}
         mode: "0644"
 
     - name: Install T4 camera driver package
       ansible.builtin.apt:
-        deb: /tmp/tier4-camera-gmsl_2.0.0_arm64.deb
+        deb: /tmp/tier4-camera-gmsl_{{ tier4_camera_driver_version }}_arm64.deb
         state: present
+      become: true
+
+    - name: Patch and rebuild the imx728 driver
+      ansible.builtin.import_tasks: patch_imx728.yaml
+      when: tier4_camera_driver_patch_imx728 | bool
+
+    # The prerm of the package removes these files also on upgrade, and dpkg does not
+    # restore deleted conffiles, so the modules would not be loaded at boot.
+    - name: Load T4 camera driver modules at boot
+      ansible.builtin.copy:
+        content: "{{ item.modules | join('\n') }}\n"
+        dest: /etc/modules-load.d/{{ item.name }}
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        # Same contents as /etc/modules-load.d/*.conf in the package
+        - name: tier4-imx490-gmsl.conf
+          modules:
+            - tier4-max9295
+            - tier4-max9296
+            - tier4-fpga
+            - tier4-gw5300
+            - tier4-isx021
+            - tier4-imx490
+        - name: tier4-imx728-gmsl.conf
+          modules:
+            - tier4-max9295
+            - tier4-max9296
+            - tier4-fpga
+            - tier4-gw5300
+            - tier4-isx021
+            - tier4-imx490
+            - tier4-imx728
+        - name: tier4-isx021-gmsl.conf
+          modules:
+            - tier4-isx021
+            - tier4-max9295
+            - tier4-max9296
+            - tier4-fpga
       become: true
 
     - name: Clone T4 automotive HDR camera repository
       ansible.builtin.git:
         repo: https://github.com/tier4/tier4_automotive_hdr_camera.git
         dest: /tmp/tier4_automotive_hdr_camera
-        version: v2.0.0
+        version: v{{ tier4_camera_driver_version }}
         force: true
 
     - name: Ensure python3 is installed
@@ -93,28 +149,21 @@
         mode: "0644"
       become: true
 
-    - name: Configure tier4_imx490 modprobe options
+    # tier4-camera-gmsl v3.x has no module parameters. The camera settings that used to be
+    # passed here are set as V4L2 controls when the cameras start
+    # (drs_launch/scripts/set_camera_controls.py).
+    - name: Remove obsolete T4 camera module parameters
       ansible.builtin.lineinfile:
-        path: /etc/modprobe.d/tier4-imx490.conf
-        # yamllint disable-line rule:quoted-strings
-        regexp: "^options tier4_imx490"
-        line: options tier4_imx490 trigger_mode=3 enable_auto_exposure=1 enable_distortion_correction=0 shutter_time_min=11000 shutter_time_max=11000 fsync_mfp=7
-        create: true
-        owner: root
-        group: root
-        mode: "0644"
-      become: true
-
-    - name: Configure tier4_imx728 modprobe options
-      ansible.builtin.lineinfile:
-        path: /etc/modprobe.d/tier4-imx728.conf
-        # yamllint disable-line rule:quoted-strings
-        regexp: "^options tier4_imx728"
-        line: options tier4_imx728 trigger_mode=3 enable_auto_exposure=1 enable_distortion_correction=0 shutter_time_min=11000 shutter_time_max=11000 fsync_mfp=7
-        create: true
-        owner: root
-        group: root
-        mode: "0644"
+        path: /etc/modprobe.d/{{ item.file }}
+        regexp: "{{ item.regexp }}"
+        state: absent
+      loop:
+        - file: tier4-imx490.conf
+          # yamllint disable-line rule:quoted-strings
+          regexp: "^options tier4_imx490 "
+        - file: tier4-imx728.conf
+          # yamllint disable-line rule:quoted-strings
+          regexp: "^options tier4_imx728 "
       become: true
 
     - name: Clean up temporary files
@@ -122,7 +171,7 @@
         path: "{{ item }}"
         state: absent
       loop:
-        - /tmp/tier4-camera-gmsl_2.0.0_arm64.deb
+        - /tmp/tier4-camera-gmsl_{{ tier4_camera_driver_version }}_arm64.deb
         - /tmp/tier4_automotive_hdr_camera
       become: true
       tags: cleanup

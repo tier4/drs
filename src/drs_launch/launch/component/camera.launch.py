@@ -1,11 +1,24 @@
 #!/usr/bin/env python3
 
+import os
+
+import yaml
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, GroupAction, TimerAction, OpaqueFunction
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, GroupAction, OpaqueFunction,
+                            RegisterEventHandler, TimerAction)
 from launch.conditions import IfCondition
+from launch.event_handlers import OnProcessExit
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import ComposableNodeContainer, LoadComposableNodes, Node, PushRosNamespace
+from launch_ros.actions import ComposableNodeContainer, LoadComposableNodes, PushRosNamespace
 from launch_ros.descriptions import ComposableNode
+
+
+def read_ros_parameter(param_file, name):
+    """Read a parameter from a ROS 2 parameter file with a '/**' section."""
+    with open(param_file) as f:
+        data = yaml.safe_load(f)
+    return data['/**']['ros__parameters'][name]
 
 
 def launch_setup(context, *args, **kwargs):
@@ -18,8 +31,13 @@ def launch_setup(context, *args, **kwargs):
     startup_delay = float(LaunchConfiguration('startup_delay').perform(context))
     use_v4l2_buffer_timestamps = LaunchConfiguration('use_v4l2_buffer_timestamps').perform(context)
 
+    # Without live sensors (e.g. replaying a rosbag) no camera driver is started
+    if live_sensor.lower() != 'true':
+        return []
+
     # Create the root container name
     root_container_name = f'camera{camera_id}_container'
+    camera_namespace = f'/sensing/camera/camera{camera_id}'
 
     # Create component container node
     component_container = ComposableNodeContainer(
@@ -36,7 +54,7 @@ def launch_setup(context, *args, **kwargs):
         package='v4l2_camera',
         plugin='v4l2_camera::V4L2Camera',
         name='v4l2_camera',
-        namespace='',
+        namespace=camera_namespace,
         remappings=[
             ('image_raw', 'image_raw'),
             ('image_raw/compressed', 'image_raw/compressed'),
@@ -69,7 +87,7 @@ def launch_setup(context, *args, **kwargs):
         package='accelerated_image_processor',
         plugin='gpu_imgproc::GpuImgProc',
         name='accelerated_img_proc',
-        namespace='',
+        namespace=camera_namespace,
         remappings=[
             ('image_raw', 'image_raw'),
             ('camera_info', 'camera_info'),
@@ -88,29 +106,38 @@ def launch_setup(context, *args, **kwargs):
         condition=IfCondition(LaunchConfiguration('live_sensor'))
     )
 
-    # Create readout setter node
-    readout_setter_node = Node(
-        package='c2_readout_delay_setter',
-        executable='c2_readout_delay_setter',
-        name=f'readout_setter_{camera_id}',
-        namespace='',
-        parameters=[
-            f'{param_root_dir}/camera{camera_id}/readout_delay.param.yaml',
-            {'target_v4l2_node': 'v4l2_camera'}
-        ],
-        condition=IfCondition(
-            'true' if live_sensor.lower() == 'true' and set_readout_delay.lower() == 'true' else 'false'
-        ),
-        output='screen'
+    # Set the camera controls (trigger mode, readout delay, ...) before the stream starts.
+    # tier4-camera-gmsl v3.x takes them as V4L2 controls and applies them at STREAMON,
+    # so the camera nodes are loaded only after this has finished.
+    v4l2_param_file = f'{param_root_dir}/camera{camera_id}/v4l2_camera.param.yaml'
+    set_controls_cmd = [
+        'python3',
+        os.path.join(get_package_share_directory('drs_launch'), 'scripts', 'set_camera_controls.py'),
+        '--video-device', read_ros_parameter(v4l2_param_file, 'video_device'),
+    ]
+    if set_readout_delay.lower() == 'true':
+        delay_ms = read_ros_parameter(
+            f'{param_root_dir}/camera{camera_id}/readout_delay.param.yaml', 'delay_ms')
+        set_controls_cmd += ['--readout-delay-us', str(int(delay_ms) * 1000)]
+    set_camera_controls = ExecuteProcess(
+        cmd=set_controls_cmd,
+        name=f'set_camera_controls_{camera_id}',
+        output='screen',
+        condition=IfCondition(LaunchConfiguration('live_sensor'))
+    )
+    load_camera_nodes = RegisterEventHandler(
+        OnProcessExit(
+            target_action=set_camera_controls,
+            on_exit=[load_v4l2_camera, load_accelerated_image_processor]
+        )
     )
 
     # Group all actions with explicit namespace
     camera_group = GroupAction([
-        PushRosNamespace(f'/sensing/camera/camera{camera_id}'),
+        PushRosNamespace(camera_namespace),
         component_container,
-        load_v4l2_camera,
-        load_accelerated_image_processor,
-        readout_setter_node
+        set_camera_controls,
+        load_camera_nodes
     ])
 
     # If delay is specified, wrap in TimerAction
@@ -143,7 +170,7 @@ def generate_launch_description():
     set_readout_delay_arg = DeclareLaunchArgument(
         'set_readout_delay',
         default_value='true',
-        description='Whether to set readout delay'
+        description='Whether to set the readout delay in readout_delay.param.yaml (C2 cameras)'
     )
 
     startup_delay_arg = DeclareLaunchArgument(

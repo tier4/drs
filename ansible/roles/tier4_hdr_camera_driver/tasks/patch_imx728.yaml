@@ -1,0 +1,33 @@
+# The package installs its sources to /usr/src and builds them with DKMS, so the patched sources
+# are also used when DKMS rebuilds the modules for a new kernel.
+- name: Apply the imx728 patch to the driver sources
+  ansible.posix.patch:
+    src: tier4-imx728-pair-by-dser.patch
+    basedir: /usr/src/tier4-camera-gmsl-{{ tier4_camera_driver_version }}
+    strip: 3
+  become: true
+
+# "dkms build" and "dkms install" do nothing when the unpatched modules are already installed,
+# so remove them first. The stamp is written only after a successful install, so that a failed
+# build is repeated in the next run. The package removes the directory of the stamp on upgrade.
+- name: Rebuild T4 camera driver modules with the patch
+  ansible.builtin.shell: |
+    set -euo pipefail
+    kernel=$(uname -r)
+    module=(-m tier4-camera-gmsl -v {{ tier4_camera_driver_version }} -k "$kernel")
+    stamp=/usr/src/tier4-camera-gmsl-{{ tier4_camera_driver_version }}/.imx728-patch-built-$kernel
+    if [ -e "$stamp" ]; then
+      exit 0
+    fi
+    case "$(dkms status "${module[@]}")" in
+      *installed* | *built*) dkms remove "${module[@]}" ;;
+    esac
+    dkms build "${module[@]}"
+    dkms install "${module[@]}"
+    touch "$stamp"
+    echo REBUILT
+  args:
+    executable: /bin/bash
+  register: tier4_camera_driver_rebuild
+  changed_when: "'REBUILT' in tier4_camera_driver_rebuild.stdout_lines"
+  become: true
