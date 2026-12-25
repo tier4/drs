@@ -23,7 +23,7 @@ repositories:
   dependencies/oxts_ros2_driver:
     type: git
     url: https://github.com/tier4/oxts_ros2_driver.git
-    version: 75648c23ca54bc860aa52d2c03848f601f51bae4  # feat/data_recording_system
+    version: 6387a9e28d113bc6c27d2b3cf1107e738d69b223  # feat/data_recording_system
   dependencies/c2_readout_delay_setter:
     type: git
     url: https://github.com/tier4/c2_readout_delay_setter.git

@@ -55,6 +55,15 @@
     HOME: /home/{{ drs_user }}
   changed_when: true
 
+# rosdep does not upgrade packages that are already installed.
+# ros2_socketcan before 1.4.0 aborts (SIGABRT) every time the CAN receiver stops.
+- name: Ensure ros2_socketcan has the fix for the abort on stop
+  ansible.builtin.apt:
+    name: ros-humble-ros2-socketcan>=1.4.0
+    state: present
+    update_cache: true
+  become: true
+
 - name: Build DRS packages directly to installation directory
   ansible.builtin.shell: |
     cd {{ drs_src_dir }}
