@@ -153,6 +153,9 @@
       tags: [drs, drs_dashboard_service]
       when: has_dashboard_service | bool
 
+    - role: tegra_capture_ivc
+      tags: [anvil, driver, tegra_capture_ivc]
+
     - role: tier4_hdr_camera_driver
       tags: [anvil, driver, tier4_hdr_camera_driver]
 

@@ -1,0 +1,17 @@
+# Set to false to leave the module of the BSP untouched. An already patched module is not reverted:
+# see "Reverting" in files/patch-capture-ivc.sh.
+tegra_capture_ivc_patch: true
+
+# SHA-256 of the unpatched capture-ivc.ko files that the patch was tested with. Any other module is
+# left as it is with a warning, because its source and its interface to the other camera modules
+# are unknown. L4T R36.5.0 and later contain the fix.
+tegra_capture_ivc_stock_sha256:
+  # Kernel found on the DRS ECUs (L4T R36.4.0, 5.15.148-tegra)
+  - fa8756111eb39bddb90c56b26bc8ff5d26b8efedde7751e4dad25f7925fd2506
+
+# L4T R36.4.0 public sources (about 226 MB). Only two files are used.
+tegra_capture_ivc_sources_url: https://developer.nvidia.com/downloads/embedded/l4t/r36_release_v4.0/sources/public_sources.tbz2
+tegra_capture_ivc_sources_sha256: 6e95abdf9195052b8d6b63777b9b1417a758248b2cf1a82c469ab75d2c4af754
+
+tegra_capture_ivc_module: /lib/modules/{{ ansible_kernel }}/updates/drivers/platform/tegra/rtcpu/capture-ivc.ko
+tegra_capture_ivc_work_dir: /usr/local/src/tegra-capture-ivc
