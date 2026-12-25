@@ -1,0 +1,70 @@
+Wait for the previous capture channel to be released (tegra capture-ivc)
+
+The RCE firmware can give a channel id to a new capture channel before the kernel has
+unregistered the callback of the previous owner of that id. tegra_capture_ivc_notify_chan_id()
+then fails with "channel context at N is busy", and the camera does not recover. This happens
+when two cameras of an ECU time out at the same time.
+
+Backport of the change to capture-ivc in the L4T R36.5.0 public sources to R36.4.0.
+
+diff -ru a/drivers/platform/tegra/rtcpu/capture-ivc-priv.h b/drivers/platform/tegra/rtcpu/capture-ivc-priv.h
+--- a/drivers/platform/tegra/rtcpu/capture-ivc-priv.h
++++ b/drivers/platform/tegra/rtcpu/capture-ivc-priv.h
+@@ -26,6 +26,7 @@
+ 	tegra_capture_ivc_cb_func cb_func;
+ 	/** Private context of a VI/ISP capture context */
+ 	const void *priv_context;
++	struct semaphore sem_ch;
+ };
+
+ /**
+diff -ru a/drivers/platform/tegra/rtcpu/capture-ivc.c b/drivers/platform/tegra/rtcpu/capture-ivc.c
+--- a/drivers/platform/tegra/rtcpu/capture-ivc.c
++++ b/drivers/platform/tegra/rtcpu/capture-ivc.c
+@@ -16,6 +16,7 @@
+ #include <linux/nospec.h>
+ #include <linux/kthread.h>
+ #include <linux/sched.h>
++#include <linux/semaphore.h>
+ #include <linux/version.h>
+ #include <asm/barrier.h>
+
+@@ -23,6 +24,9 @@
+
+ #include "capture-ivc-priv.h"
+
++/* Timeout for acquiring channel-id */
++#define TIMEOUT_ACQUIRE_CHANNEL_ID 120
++
+ static int tegra_capture_ivc_tx_(struct tegra_capture_ivc *civc,
+ 				const void *req, size_t len)
+ {
+@@ -184,6 +188,11 @@
+
+ 	civc = __scivc_control;
+
++	if (down_timeout(&civc->cb_ctx[chan_id].sem_ch,
++				TIMEOUT_ACQUIRE_CHANNEL_ID)) {
++		return -EBUSY;
++	}
++
+ 	mutex_lock(&civc->cb_ctx_lock);
+
+ 	if (WARN(civc->cb_ctx[trans_id].cb_func == NULL,
+@@ -288,6 +297,7 @@
+ 	civc->cb_ctx[id].priv_context = NULL;
+
+ 	mutex_unlock(&civc->cb_ctx_lock);
++	up(&civc->cb_ctx[id].sem_ch);
+
+ 	/*
+ 	 * If it's trans_id, client encountered an error before or during
+@@ -454,6 +464,9 @@
+ 	mutex_init(&civc->cb_ctx_lock);
+ 	mutex_init(&civc->ivc_wr_lock);
+
++	for (i = 0; i < TOTAL_CHANNELS; i++)
++		sema_init(&civc->cb_ctx[i].sem_ch, 1);
++
+ 	/* Initialize kworker */
+ 	kthread_init_work(&civc->work, tegra_capture_ivc_worker);

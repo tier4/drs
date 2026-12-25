@@ -1,0 +1,94 @@
+# Two cameras that time out at the same time can end up in a state from which they do not recover
+# (see files/capture-ivc-wait-chan-id.patch). The fix is in L4T R36.5.0. Remove this role when the
+# ECUs are updated to that version.
+- name: Install build tools
+  ansible.builtin.apt:
+    name:
+      - build-essential
+      - bzip2
+      - kmod
+      - patch
+    state: present
+  become: true
+
+- name: Create the work directory
+  ansible.builtin.file:
+    path: "{{ tegra_capture_ivc_work_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Copy the patch and the build files
+  ansible.builtin.copy:
+    src: "{{ item.name }}"
+    dest: "{{ tegra_capture_ivc_work_dir }}/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { name: capture-ivc-wait-chan-id.patch, mode: "0644" }
+    - { name: Makefile, mode: "0644" }
+    - { name: patch-capture-ivc.sh, mode: "0755" }
+  become: true
+
+- name: Read the checksum of the installed module
+  ansible.builtin.stat:
+    path: "{{ tegra_capture_ivc_module }}"
+    checksum_algorithm: sha256
+  register: tegra_capture_ivc_installed
+
+# "<checksum of the patched module> <checksum of the patch>", written by patch-capture-ivc.sh
+- name: Read the result of the last run
+  ansible.builtin.command: cat {{ tegra_capture_ivc_work_dir }}/patched.{{ ansible_kernel }}.sha256
+  register: tegra_capture_ivc_stamp
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Decide whether to patch the module
+  ansible.builtin.set_fact:
+    tegra_capture_ivc_state: >-
+      {{ 'patched' if tegra_capture_ivc_last == [tegra_capture_ivc_current, tegra_capture_ivc_patch_sha256]
+      else 'unpatched' if tegra_capture_ivc_current in tegra_capture_ivc_stock_sha256 + tegra_capture_ivc_last[:1]
+      else 'unknown' }}
+  vars:
+    tegra_capture_ivc_current: "{{ tegra_capture_ivc_installed.stat.checksum | default('missing') }}"
+    tegra_capture_ivc_last: "{{ (tegra_capture_ivc_stamp.stdout | default('')).split() }}"
+    tegra_capture_ivc_patch_sha256: "{{ lookup('ansible.builtin.file', 'capture-ivc-wait-chan-id.patch', rstrip=false) | hash('sha256') }}"
+
+- name: Warn that the module is not patched
+  ansible.builtin.debug:
+    msg: >-
+      WARNING: {{ tegra_capture_ivc_module }}
+      (sha256 {{ tegra_capture_ivc_installed.stat.checksum | default('missing') }}) is not a module
+      that the patch was tested with, so it was left as it is. Cameras may not recover when two of
+      them time out at the same time. See tegra_capture_ivc_stock_sha256.
+  when: tegra_capture_ivc_state == 'unknown'
+
+- name: Build and install the patched module
+  when: tegra_capture_ivc_state == 'unpatched'
+  become: true
+  block:
+    - name: Download the L4T public sources
+      ansible.builtin.get_url:
+        url: "{{ tegra_capture_ivc_sources_url }}"
+        dest: "{{ tegra_capture_ivc_work_dir }}/public_sources.tbz2"
+        checksum: sha256:{{ tegra_capture_ivc_sources_sha256 }}
+        mode: "0644"
+        timeout: 60
+
+    - name: Build and install the module
+      ansible.builtin.command:
+        argv:
+          - "{{ tegra_capture_ivc_work_dir }}/patch-capture-ivc.sh"
+          - "{{ tegra_capture_ivc_work_dir }}/public_sources.tbz2"
+          - "{{ tegra_capture_ivc_module }}"
+      changed_when: true
+      notify: Notify that the patched capture-ivc module needs a reboot
+
+    - name: Remove the L4T public sources
+      ansible.builtin.file:
+        path: "{{ tegra_capture_ivc_work_dir }}/public_sources.tbz2"
+        state: absent

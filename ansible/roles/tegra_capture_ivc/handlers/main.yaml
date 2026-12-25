@@ -1,0 +1,3 @@
+- name: Notify that the patched capture-ivc module needs a reboot
+  ansible.builtin.debug:
+    msg: The patched capture-ivc module is used after the next reboot.
